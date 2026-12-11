@@ -1,0 +1,274 @@
+{
+  "manifest_version": 1,
+  "type": [
+    "utility"
+  ],
+  "name": "HA Remote",
+  "icon": "icon.png",
+  "binary": "HaRemote_X.Y.Z.uapp",
+  "appVersion": "X.Y.Z",
+  "minKernelVersion": "1.4.0",
+  "requiredHardware": [],
+  "description": "Control Home Assistant lights, covers, locks and scenes from your wrist.",
+  "stravaExport": false,
+  "id": "B7336C5C4B1F4DE0",
+  "supportsLaps": false,
+  "supportsDistance": false,
+  "supportsTrack": false,
+  "supportsHeartbeat": false,
+  "supportsElevation": false,
+  "supportsStep": false,
+  "supportsSpeed": "none",
+  "customMeasures": [],
+  "configFile": "app_config.json",
+  "configFields": [
+    {
+      "id": "item1Entity",
+      "type": "string",
+      "label": "Device 1: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item1Name",
+      "type": "string",
+      "label": "Device 1: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item1Action",
+      "type": "string",
+      "label": "Device 1: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    },
+    {
+      "id": "item2Entity",
+      "type": "string",
+      "label": "Device 2: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item2Name",
+      "type": "string",
+      "label": "Device 2: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item2Action",
+      "type": "string",
+      "label": "Device 2: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    },
+    {
+      "id": "item3Entity",
+      "type": "string",
+      "label": "Device 3: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item3Name",
+      "type": "string",
+      "label": "Device 3: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item3Action",
+      "type": "string",
+      "label": "Device 3: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    },
+    {
+      "id": "item4Entity",
+      "type": "string",
+      "label": "Device 4: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item4Name",
+      "type": "string",
+      "label": "Device 4: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item4Action",
+      "type": "string",
+      "label": "Device 4: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    },
+    {
+      "id": "item5Entity",
+      "type": "string",
+      "label": "Device 5: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item5Name",
+      "type": "string",
+      "label": "Device 5: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item5Action",
+      "type": "string",
+      "label": "Device 5: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    },
+    {
+      "id": "item6Entity",
+      "type": "string",
+      "label": "Device 6: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item6Name",
+      "type": "string",
+      "label": "Device 6: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item6Action",
+      "type": "string",
+      "label": "Device 6: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    },
+    {
+      "id": "item7Entity",
+      "type": "string",
+      "label": "Device 7: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item7Name",
+      "type": "string",
+      "label": "Device 7: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item7Action",
+      "type": "string",
+      "label": "Device 7: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    },
+    {
+      "id": "item8Entity",
+      "type": "string",
+      "label": "Device 8: entity ID",
+      "description": "Home Assistant entity, e.g. light.living_room or cover.garage_door. Leave empty to skip this device.",
+      "default": "",
+      "maxLength": 47,
+      "pattern": "([a-z_]+[.][a-z0-9_]+)?",
+      "required": false,
+      "validationMessage": "Use the entity ID from Home Assistant, e.g. light.living_room."
+    },
+    {
+      "id": "item8Name",
+      "type": "string",
+      "label": "Device 8: name",
+      "description": "Name on the watch (up to 23 bytes). Empty: taken from the entity ID.",
+      "default": "",
+      "maxLength": 23,
+      "required": false
+    },
+    {
+      "id": "item8Action",
+      "type": "string",
+      "label": "Device 8: action",
+      "description": "Optional service, e.g. toggle, turn_on, press. Empty: chosen by device type.",
+      "default": "",
+      "maxLength": 15,
+      "pattern": "([a-z_]+)?",
+      "required": false,
+      "validationMessage": "Lowercase letters and underscore only, e.g. toggle."
+    }
+  ]
+}

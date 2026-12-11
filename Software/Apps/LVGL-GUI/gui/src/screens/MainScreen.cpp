@@ -55,6 +55,7 @@ const char* actionText(const char* a)
     if (!strcmp(a, "close_cover")) return "schließen";
     if (!strcmp(a, "unlock"))      return "aufschließen";
     if (!strcmp(a, "lock"))        return "abschließen";
+    if (!strcmp(a, "settings"))    return "öffnen";
     return a;
 }
 
@@ -119,7 +120,7 @@ MainScreen::MainScreen(Model& model)
 
     mLens = Draw::box(mHost, 10, 90, 220, 60, kLensColor, 18);
 
-    for (int i = 0; i < kMaxItems; i++) {
+    for (int i = 0; i < kMaxRows; i++) {
         Row& r = mRows[i];
         r.box   = Draw::container(mHost, 0, 0, 10, 10);
         r.dot   = Draw::dot(r.box, 10, 10, 4, Col::GRAY);
@@ -142,6 +143,7 @@ MainScreen::MainScreen(Model& model)
     mTimer = lv_timer_create(&MainScreen::timerCb, 250, this);
 
     buildSetup();
+    buildSettings();
 
     bind(&mModel);
     mModel.bind(this);
@@ -156,6 +158,7 @@ MainScreen::~MainScreen()
     if (mTimer) { lv_timer_delete(mTimer); }
     mIndicator.reset();
     mSetupButtons.reset();
+    mSettingsButtons.reset();
     lv_obj_delete(mRoot);
 }
 
@@ -166,7 +169,7 @@ MainScreen::~MainScreen()
 void MainScreen::buildSetup()
 {
     mSetup = Draw::container(mRoot, 0, 0, 240, 240);
-    Draw::label(mSetup, &poppins_semibold_20, "Keine Bridge", 20, 12, 200, LV_TEXT_ALIGN_CENTER, kAmber);
+    mSetupTitle = Draw::label(mSetup, &poppins_semibold_20, "Keine Bridge", 20, 12, 200, LV_TEXT_ALIGN_CENTER, kAmber);
 
     gQrImage.header.magic  = LV_IMAGE_HEADER_MAGIC;
     gQrImage.header.cf     = LV_COLOR_FORMAT_I1;
@@ -181,7 +184,7 @@ void MainScreen::buildSetup()
     lv_obj_set_pos(qr, (240 - kQrPx) / 2, 42);
 
     Draw::label(mSetup, &poppins_medium_14, "QR scannen: Anleitung", 20, 188, 200, LV_TEXT_ALIGN_CENTER, Col::WHITE);
-    Draw::label(mSetup, &poppins_medium_14, "R1 Liste", 20, 208, 200, LV_TEXT_ALIGN_CENTER, Col::GRAY);
+    mSetupHint = Draw::label(mSetup, &poppins_medium_14, "R1 Liste", 20, 208, 200, LV_TEXT_ALIGN_CENTER, Col::GRAY);
 
     mSetupButtons = std::make_unique<SDK::LVGL::Buttons>(mSetup);
     mSetupButtons->set(SDK::LVGL::Buttons::NONE, SDK::LVGL::Buttons::NONE,
@@ -189,19 +192,57 @@ void MainScreen::buildSetup()
     Draw::setHidden(mSetup, true);
 }
 
-void MainScreen::showSetup(bool show)
+void MainScreen::buildSettings()
 {
-    Draw::setHidden(mSetup, !show);
-    Draw::setHidden(mHost, show);
+    mSettings = Draw::container(mRoot, 0, 0, 240, 240);
+    Draw::label(mSettings, &poppins_semibold_20, "Einstellungen", 20, 12, 200, LV_TEXT_ALIGN_CENTER, kAmber);
+
+    // One entry: "Verbinden", drawn like the selected row of the list.
+    Draw::box(mSettings, 10, 62, 220, 66, kLensColor, 18);
+    Draw::dot(mSettings, 24, 88, 7, kAmber);
+    Draw::label(mSettings, &poppins_semibold_20, "Verbinden", 44, 70, 170, LV_TEXT_ALIGN_LEFT, Col::WHITE);
+    Draw::label(mSettings, &poppins_medium_14, "QR-Code anzeigen", 44, 98, 170, LV_TEXT_ALIGN_LEFT, Col::GRAY);
+
+    mBridgeLabel = Draw::label(mSettings, &poppins_medium_14, "Bridge: nicht verbunden", 20, 148, 200, LV_TEXT_ALIGN_CENTER, Col::MAROON);
+
+    Draw::label(mSettings, &poppins_medium_14, "R1 Verbinden", 20, 188, 200, LV_TEXT_ALIGN_CENTER, Col::WHITE);
+    Draw::label(mSettings, &poppins_medium_14, "R2 Zurück", 20, 208, 200, LV_TEXT_ALIGN_CENTER, Col::GRAY);
+
+    mSettingsButtons = std::make_unique<SDK::LVGL::Buttons>(mSettings);
+    mSettingsButtons->set(SDK::LVGL::Buttons::NONE, SDK::LVGL::Buttons::NONE,
+                          SDK::LVGL::Buttons::AMBER, SDK::LVGL::Buttons::WHITE);
+    Draw::setHidden(mSettings, true);
+}
+
+void MainScreen::setPage(Page page)
+{
+    mPage = page;
+    if (page == Page::QR_AUTO) {
+        lv_label_set_text(mSetupTitle, "Keine Bridge");
+        lv_label_set_text(mSetupHint, "R1 Liste");
+    } else if (page == Page::QR_CONNECT) {
+        lv_label_set_text(mSetupTitle, "Verbinden");
+        lv_label_set_text(mSetupHint, "R2 Zurück");
+    } else if (page == Page::SETTINGS) {
+        lv_label_set_text(mBridgeLabel, mBridgeOnline ? "Bridge: verbunden" : "Bridge: nicht verbunden");
+        lv_obj_set_style_text_color(mBridgeLabel, Draw::rgb(mBridgeOnline ? Col::GREEN : Col::MAROON), LV_PART_MAIN);
+    }
+    Draw::setHidden(mHost,     page != Page::LIST);
+    Draw::setHidden(mSettings, page != Page::SETTINGS);
+    Draw::setHidden(mSetup,    page != Page::QR_AUTO && page != Page::QR_CONNECT);
 }
 
 void MainScreen::onBridge(bool online)
 {
+    mBridgeOnline = online;
     if (online) {
         mSetupDismissed = false;   // show the page again the next time the bridge is gone
-        showSetup(false);
-    } else if (!mSetupDismissed) {
-        showSetup(true);
+        if (mPage == Page::QR_AUTO) { setPage(Page::LIST); }
+        else if (mPage == Page::SETTINGS) { setPage(Page::SETTINGS); }   // refresh the status line
+    } else if (!mSetupDismissed && mPage == Page::LIST) {
+        setPage(Page::QR_AUTO);
+    } else if (mPage == Page::SETTINGS) {
+        setPage(Page::SETTINGS);
     }
 }
 
@@ -215,7 +256,7 @@ void MainScreen::onItem(int index, int count, const char* label, const char* sta
 {
     if (index < 0 || count <= 0) {
         mCount = 0;
-        showMessage("Keine Einträge\nitems.txt prüfen");
+        showMessage("Keine Einträge\nitems.txt prüfen\nR1: Einstellungen");
         layout();
         return;
     }
@@ -236,9 +277,14 @@ void MainScreen::onItem(int index, int count, const char* label, const char* sta
 
     if (count != mCount) {
         mCount = count;
-        if (mSel >= mCount) { mSel = mCount - 1; }
+        // The settings row is always the last one.
+        snprintf(mData[mCount].label,  sizeof(mData[mCount].label),  "Einstellungen");
+        mData[mCount].state[0]  = '\0';
+        snprintf(mData[mCount].action, sizeof(mData[mCount].action), "settings");
+        mData[mCount].pending = false;
+        if (mSel >= rows()) { mSel = rows() - 1; }
         mPos = mSel * 256;
-        mIndicator->setCount(static_cast<uint16_t>(mCount));
+        mIndicator->setCount(static_cast<uint16_t>(rows()));
         mIndicator->setActive(static_cast<uint16_t>(mSel));
         showMessage("");
     }
@@ -312,8 +358,8 @@ void MainScreen::onTimer()
 
 void MainScreen::layout()
 {
-    for (int i = 0; i < kMaxItems; i++) {
-        if (i >= mCount) {
+    for (int i = 0; i < kMaxRows; i++) {
+        if (i >= rows()) {
             lv_obj_add_flag(mRows[i].box, LV_OBJ_FLAG_HIDDEN);
             continue;
         }
@@ -434,8 +480,8 @@ void MainScreen::scrollAnimCb(void* var, int32_t value)
 
 void MainScreen::select(int index)
 {
-    if (mCount == 0) { return; }
-    if (index < 0 || index >= mCount || index == mSel) { return; }
+    if (rows() == 0) { return; }
+    if (index < 0 || index >= rows() || index == mSel) { return; }
 
     const int dir = index > mSel ? 1 : -1;
     mSel = index;
@@ -484,14 +530,23 @@ void MainScreen::keyEventCb(lv_event_t* e)
 void MainScreen::onKey(uint8_t code)
 {
     namespace Btn = SDK::GUI::Button;
-    if (!lv_obj_has_flag(mSetup, LV_OBJ_FLAG_HIDDEN)) {
+    if (mPage == Page::QR_AUTO) {
         // The "no bridge" page: R1 goes on to the list, R2 leaves.
         if (code == Btn::R1) {
             mSetupDismissed = true;
-            showSetup(false);
+            setPage(Page::LIST);
         } else if (code == Btn::R2) {
             mModel.exitApp();
         }
+        return;
+    }
+    if (mPage == Page::QR_CONNECT) {
+        if (code == Btn::R1 || code == Btn::R2) { setPage(Page::SETTINGS); }
+        return;
+    }
+    if (mPage == Page::SETTINGS) {
+        if (code == Btn::R1)      { setPage(Page::QR_CONNECT); }
+        else if (code == Btn::R2) { setPage(Page::LIST); }
         return;
     }
     switch (code) {
@@ -502,7 +557,9 @@ void MainScreen::onKey(uint8_t code)
             select(mSel + 1);
             break;
         case Btn::R1:
-            if (mCount > 0) {
+            if (mCount == 0 || isSettingsRow(mSel)) {
+                setPage(Page::SETTINGS);
+            } else {
                 Data& d = mData[mSel];
                 flash();
                 // Show the expected result right away; the real state replaces it

@@ -7,6 +7,7 @@
 
 #include "Commands.hpp"
 #include "Service.hpp"
+#include "AppConfigFields.hpp"
 
 #define LOG_MODULE_PRX      "Service"
 #define LOG_MODULE_LEVEL    LOG_LEVEL_DEBUG
@@ -62,6 +63,61 @@ void copyTrim(char* dst, size_t cap, const char* src, size_t len)
     memcpy(dst, src, len);
     dst[len] = '\0';
 }
+
+/// Default service for an entity's domain (what the bridge's setup page offers first).
+const char* defaultAction(const char* entity)
+{
+    const char* dot = strchr(entity, '.');
+    const size_t n = dot ? static_cast<size_t>(dot - entity) : 0;
+    auto is = [&](const char* d) { return strlen(d) == n && strncmp(entity, d, n) == 0; };
+    if (is("scene") || is("script"))       return "turn_on";
+    if (is("button") || is("input_button")) return "press";
+    if (is("lock"))                         return "lock";
+    if (is("automation"))                   return "trigger";
+    if (is("vacuum"))                       return "start";
+    if (is("media_player"))                 return "media_play";
+    return "toggle";
+}
+
+/// A name for the watch: only characters its fonts have (ASCII and Ä Ö Ü ä ö ü ß),
+/// no '|' or line breaks, at most `cap - 1` bytes.
+void sanitizeName(char* dst, size_t cap, const char* src)
+{
+    size_t o = 0;
+    for (size_t i = 0; src[i] && o + 1 < cap; ) {
+        const unsigned char c = static_cast<unsigned char>(src[i]);
+        if (c >= 0x20 && c <= 0x7E) {
+            dst[o++] = (c == '|') ? ' ' : static_cast<char>(c);
+            i++;
+        } else if (c == 0xC3 && src[i + 1]) {
+            const unsigned char d = static_cast<unsigned char>(src[i + 1]);
+            const bool known = d == 0x84 || d == 0x96 || d == 0x9C || d == 0x9F || d == 0xA4 || d == 0xB6 || d == 0xBC;
+            if (known && o + 2 < cap) { dst[o++] = static_cast<char>(c); dst[o++] = static_cast<char>(d); }
+            else if (!known)          { dst[o++] = '?'; }
+            i += 2;
+        } else {
+            dst[o++] = '?';
+            // skip the rest of a multi-byte character
+            i++;
+            while (src[i] && (static_cast<unsigned char>(src[i]) & 0xC0) == 0x80) { i++; }
+        }
+    }
+    dst[o] = '\0';
+}
+
+/// "light.living_room" -> "Living room"
+void nameFromEntity(char* dst, size_t cap, const char* entity)
+{
+    const char* dot = strchr(entity, '.');
+    const char* obj = dot ? dot + 1 : entity;
+    size_t o = 0;
+    for (size_t i = 0; obj[i] && o + 1 < cap; i++) {
+        char c = obj[i] == '_' ? ' ' : obj[i];
+        if (i == 0 && c >= 'a' && c <= 'z') { c = static_cast<char>(c - 'a' + 'A'); }
+        dst[o++] = c;
+    }
+    dst[o] = '\0';
+}
 } // namespace
 
 Service::Service(SDK::Kernel& kernel)
@@ -84,6 +140,9 @@ void Service::run()
     LOG_INFO("thread started\n");
 
     mStartMs = mKernel.sys.getTimeMs();
+    // The phone's configuration is read once, here (not in the constructor).
+    mConfig.reset(new SDK::AppConfig(mKernel, HaConfig::kFileName, HaConfig::kFields, HaConfig::kFieldCount));
+    applyPhoneConfig();
     loadItems();
     mSeq = readLastSeq();
     pollStates();
@@ -155,6 +214,49 @@ void Service::writeDefaultItems()
     if (!writeText(mKernel, kItemsFile, kDefaultItems)) {
         LOG_WARNING("could not write default items file\n");
     }
+}
+
+
+/// Devices entered on the phone (UNA app) win over items.txt as long as at least one
+/// entity is filled in: they are written to items.txt, which the bridge reads too.
+void Service::applyPhoneConfig()
+{
+    if (!mConfig || !mConfig->isLoaded()) { return; }
+
+    static char text[1024];
+    size_t len = 0;
+    int    n   = 0;
+    for (int i = 1; i <= HaConfig::kDevices && n < kMaxItems; i++) {
+        char key[24];
+        char entity[kEntityLen] = "";
+        char name[kLabelLen]    = "";
+        char action[kActionLen] = "";
+
+        snprintf(key, sizeof(key), "item%dEntity", i);
+        mConfig->getString(key, entity, sizeof(entity));
+        if (entity[0] == '\0') { continue; }
+
+        char raw[64] = "";
+        snprintf(key, sizeof(key), "item%dName", i);
+        mConfig->getString(key, raw, sizeof(raw));
+        sanitizeName(name, sizeof(name), raw);
+        if (name[0] == '\0') { nameFromEntity(name, sizeof(name), entity); }
+
+        snprintf(key, sizeof(key), "item%dAction", i);
+        mConfig->getString(key, action, sizeof(action));
+        if (action[0] == '\0') { snprintf(action, sizeof(action), "%s", defaultAction(entity)); }
+
+        const int w = snprintf(text + len, sizeof(text) - len, "%s|%s|%s\n", name, entity, action);
+        if (w < 0 || static_cast<size_t>(w) >= sizeof(text) - len) { break; }
+        len += static_cast<size_t>(w);
+        n++;
+    }
+
+    if (n == 0) { return; }   // nothing on the phone: items.txt stays as it is
+    if (!writeText(mKernel, kItemsFile, text)) {
+        LOG_WARNING("could not write items.txt from the phone configuration\n");
+    }
+    LOG_INFO("%d devices from the phone configuration\n", n);
 }
 
 void Service::loadItems()

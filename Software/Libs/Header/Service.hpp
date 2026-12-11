@@ -2,9 +2,11 @@
 #define __SERVICE_HPP__
 
 #include <cstdint>
+#include <memory>
 
 #include "SDK/Kernel/KernelProviderService.hpp"
 #include "SDK/Messages/CommandMessages.hpp"
+#include "SDK/AppConfig/AppConfig.hpp"
 
 /**
  * HaRemote service.
@@ -16,6 +18,9 @@
  *   items.txt  watch <- bridge/user   one entry per line:  Label|entity_id|action
  *   state.txt  watch <- bridge        one line per entity: entity_id=state
  *   cmd.txt    watch -> bridge        last command:        seq|entity_id|action
+ *
+ * The device list can also be set on the phone (UNA app, app_config.json): at
+ * start the app turns those fields into items.txt, so the bridge sees the same list.
  */
 class Service
 {
@@ -40,6 +45,7 @@ private:
     };
 
     SDK::Kernel& mKernel;
+    std::unique_ptr<SDK::AppConfig> mConfig;   ///< what the phone app wrote (read once, at start)
     bool         mGUIStarted;
     Entry        mItems[kMaxItems];
     int          mCount;
@@ -60,6 +66,7 @@ private:
     void onStopGUI();
 
     void loadItems();
+    void applyPhoneConfig();
     void writeDefaultItems();
     void checkBridge(bool force);
     uint32_t pollStates();      ///< bit i set: the state of item i changed

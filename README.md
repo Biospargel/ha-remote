@@ -18,7 +18,7 @@ Läuft keine Bridge, zeigt die App einen Hinweis mit dem QR-Code zu dieser Anlei
 
 ## Einrichten
 
-1. **App installieren:** `HaRemote_1.0.1.uapp` auf das USB-Laufwerk der Uhr nach `Apps/HaRemote/` kopieren
+1. **App installieren:** `HaRemote_1.2.0.uapp` auf das USB-Laufwerk der Uhr nach `Apps/HaRemote/` kopieren
    (Uhr per USB anschließen), dann die App einmal auf der Uhr starten.
 2. **Bridge starten** (auf dem Rechner, an dem die Uhr hängt):
 
@@ -55,9 +55,17 @@ Die Einrichtungsseite ist nur lokal erreichbar.
 `items.txt` im App-Ordner, eine Zeile je Gerät: `Label|entity_id|aktion`
 (UTF-8, höchstens 8 Zeilen, Label ≤ 23 Bytes, Aktion ≤ 15 Zeichen; die Uhr-Schrift kann ASCII sowie Ä Ö Ü ä ö ü ß).
 
+### Geräte am Handy einstellen (ab 1.2.0)
+
+In der UNA-Handy-App → HA Remote → Einstellungen: bis zu 8 Geräte mit Entity-ID, Name und Aktion
+(Name/Aktion leer = automatisch). Die Uhr liest das beim **nächsten Start der App** und schreibt daraus
+`items.txt`. Die Bridge liest dieselbe Datei, Schalten und Zustände laufen weiter über sie.
+Ist am Handy keine Entity eingetragen, bleibt `items.txt` unverändert.
+Die Feldliste wird mit `python3 Tools/gen_config.py` erzeugt (Manifest + C++-Tabelle).
+
 ## English quick start
 
-1. Copy `HaRemote_1.0.1.uapp` to `Apps/HaRemote/` on the watch's USB drive and start the app once on the watch.
+1. Copy `HaRemote_1.2.0.uapp` to `Apps/HaRemote/` on the watch's USB drive and start the app once on the watch.
 2. On the computer the watch is plugged into, run `python3 Bridge/ha_bridge.py` (Python 3 only, no packages).
 3. A setup page opens at <http://localhost:8099>: enter your Home Assistant URL and a long-lived access token
    (Profile → Security), choose the watch folder, pick up to 8 entities, save.
