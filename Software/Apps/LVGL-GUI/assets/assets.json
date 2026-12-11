@@ -1,0 +1,40 @@
+{
+  "fonts": [
+    {
+      "name": "poppins_semibold_24",
+      "file": "ttf/Poppins-SemiBold.ttf",
+      "size": 24,
+      "range": "0x20-0x7E,0xC4,0xD6,0xDC,0xDF,0xE4,0xF6,0xFC",
+      "bpp": 2
+    },
+    {
+      "name": "poppins_semibold_20",
+      "file": "ttf/Poppins-SemiBold.ttf",
+      "size": 20,
+      "range": "0x20-0x7E,0xC4,0xD6,0xDC,0xDF,0xE4,0xF6,0xFC",
+      "bpp": 2
+    },
+    {
+      "name": "poppins_semibold_14",
+      "file": "ttf/Poppins-SemiBold.ttf",
+      "size": 14,
+      "range": "0x20-0x7E,0xC4,0xD6,0xDC,0xDF,0xE4,0xF6,0xFC",
+      "bpp": 2
+    },
+    {
+      "name": "poppins_medium_16",
+      "file": "ttf/Poppins-Medium.ttf",
+      "size": 16,
+      "range": "0x20-0x7E,0xC4,0xD6,0xDC,0xDF,0xE4,0xF6,0xFC",
+      "bpp": 2
+    },
+    {
+      "name": "poppins_medium_14",
+      "file": "ttf/Poppins-Medium.ttf",
+      "size": 14,
+      "range": "0x20-0x7E,0xC4,0xD6,0xDC,0xDF,0xE4,0xF6,0xFC",
+      "bpp": 2
+    }
+  ],
+  "images": []
+}

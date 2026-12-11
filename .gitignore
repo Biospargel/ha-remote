@@ -1,0 +1,6 @@
+build/
+Output/
+Release/
+*.uapp
+*.zip
+__pycache__/
