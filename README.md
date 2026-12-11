@@ -55,6 +55,20 @@ Die Einrichtungsseite ist nur lokal erreichbar.
 `items.txt` im App-Ordner, eine Zeile je Gerät: `Label|entity_id|aktion`
 (UTF-8, höchstens 8 Zeilen, Label ≤ 23 Bytes, Aktion ≤ 15 Zeichen; die Uhr-Schrift kann ASCII sowie Ä Ö Ü ä ö ü ß).
 
+## Per Bluetooth statt USB (ab Bridge 1.2, noch ungetestet an der echten Uhr)
+
+Die Bridge kann die Dateien der App über den BLE-Dateidienst der Uhr lesen und schreiben (`Bridge/ble_fts.py`),
+ohne USB-Kabel. Der Rechner (Laptop, Server) muss in Bluetooth-Reichweite der Uhr stehen.
+
+```bash
+pip install bleak
+bluetoothctl            # Uhr einmalig koppeln: scan on, pair <ADRESSE>, trust <ADRESSE>
+python3 Bridge/ha_bridge.py --ble <ADRESSE>
+```
+
+Hinweise: Die Uhr verbindet sich nur mit gekoppelten Geräten. Ob sie gleichzeitig mit dem Handy und dem Rechner
+verbunden sein kann, ist nicht geprüft. Ist das Handy verbunden, kann der Rechner evtl. nicht dazukommen.
+
 ### Geräte am Handy einstellen (ab 1.2.0)
 
 In der UNA-Handy-App → HA Remote → Einstellungen: bis zu 8 Geräte mit Entity-ID, Name und Aktion

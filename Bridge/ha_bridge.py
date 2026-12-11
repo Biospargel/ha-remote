@@ -180,6 +180,40 @@ def read(path):
         return ""
 
 
+_ble = {}
+
+
+def is_ble(folder):
+    return str(folder).lower().startswith("ble:")
+
+
+def ble_for(folder):
+    """One long-lived BLE connection per address (folder = "ble:AA:BB:CC:DD:EE:FF")."""
+    addr = folder[4:].strip()
+    if addr not in _ble:
+        from ble_fts import BleFolder
+        _ble[addr] = BleFolder(addr)
+    return _ble[addr]
+
+
+def fs_read(folder, name):
+    if is_ble(folder):
+        try:
+            return ble_for(folder).read(name)
+        except OSError as exc:
+            _status["ble_error"] = str(exc)
+            raise
+    return read(os.path.join(folder, name))
+
+
+def fs_write(folder, name, text):
+    if is_ble(folder):
+        ble_for(folder).write(name, text)
+        return
+    with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
 def parse_items(text):
     items = []
     for line in text.splitlines():
@@ -190,7 +224,7 @@ def parse_items(text):
 
 
 def entities(folder):
-    return [i["entity"] for i in parse_items(read(os.path.join(folder, "items.txt")))]
+    return [i["entity"] for i in parse_items(fs_read(folder, "items.txt"))]
 
 
 def fit_label(label):
@@ -228,8 +262,7 @@ def clean_items(raw):
 
 def write_items(folder, items):
     text = "".join(f"{i['label']}|{i['entity']}|{i['action']}\n" for i in items)
-    with open(os.path.join(folder, "items.txt"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    fs_write(folder, "items.txt", text)
 
 
 def find_folders():
@@ -245,7 +278,7 @@ def find_folders():
 
 
 def valid_folder(path):
-    return bool(path) and os.path.isdir(path)
+    return bool(path) and (is_ble(path) and len(path) > 6 or os.path.isdir(path))
 
 
 # ---------------------------------------------------------------- bridge loop
@@ -268,8 +301,7 @@ def write_states(folder):
         except (OSError, KeyError, ValueError) as exc:
             _status.update(ha_ok=False, ha_error=explain(exc))
             print("state failed:", entity, explain(exc), file=sys.stderr)
-    with open(os.path.join(folder, "state.txt"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    fs_write(folder, "state.txt", "\n".join(lines) + "\n")
 
 
 def bridge_loop():
@@ -282,13 +314,12 @@ def bridge_loop():
         if not (valid_folder(folder) and conf["url"] and conf["token"]):
             time.sleep(1)
             continue
-        cmd_path = os.path.join(folder, "cmd.txt")
-        if last_seq is None or seq_folder != folder:  # ignore commands from before we started
-            head = read(cmd_path).split("|")[0]
-            last_seq = int(head) if head.isdigit() else 0
-            seq_folder = folder
         try:
-            parts = read(cmd_path).strip().split("|")
+            if last_seq is None or seq_folder != folder:  # ignore commands from before we started
+                head = fs_read(folder, "cmd.txt").split("|")[0]
+                last_seq = int(head) if head.isdigit() else 0
+                seq_folder = folder
+            parts = fs_read(folder, "cmd.txt").strip().split("|")
             if len(parts) == 3 and parts[0].isdigit() and int(parts[0]) > last_seq:
                 last_seq = int(parts[0])
                 seq, entity, action = parts
@@ -305,7 +336,7 @@ def bridge_loop():
             if time.time() >= next_state:
                 write_states(folder)
                 next_state = time.time() + STATE_EVERY_S
-        except OSError as exc:  # drive unplugged etc.
+        except OSError as exc:  # drive unplugged, watch out of Bluetooth range etc.
             print("folder:", exc, file=sys.stderr)
         time.sleep(POLL_S)
 
@@ -358,7 +389,7 @@ class Handler(BaseHTTPRequestHandler):
                 "folder": folder,
                 "folder_ok": valid_folder(folder),
                 "folder_candidates": find_folders(),
-                "items": parse_items(read(os.path.join(folder, "items.txt"))) if valid_folder(folder) else [],
+                "items": parse_items(fs_read(folder, "items.txt")) if valid_folder(folder) else [],
                 "ha_ok": _status["ha_ok"],
                 "ha_error": _status["ha_error"],
                 "domain_actions": DOMAIN_ACTIONS,
@@ -414,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
             with _lock:
                 _cfg["folder"] = folder
             save_config()
-            return self._send(200, {"ok": True, "items": parse_items(read(os.path.join(folder, "items.txt")))})
+            return self._send(200, {"ok": True, "items": parse_items(fs_read(folder, "items.txt"))})
 
         if path == "/api/items":
             folder = cfg()["folder"]
@@ -435,12 +466,16 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     ap = argparse.ArgumentParser(description="HaRemote bridge + setup page")
     ap.add_argument("folder", nargs="?", help="app folder on the watch drive (…/Apps/HaRemote)")
+    ap.add_argument("--ble", metavar="ADDRESS", help="use Bluetooth instead of USB (address of the paired watch)")
     ap.add_argument("--port", type=int, default=8099)
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
 
     load_config()
-    if args.folder:
+    if args.ble:
+        with _lock:
+            _cfg["folder"] = "ble:" + args.ble.strip()
+    elif args.folder:
         with _lock:
             _cfg["folder"] = os.path.abspath(args.folder)
     elif not valid_folder(cfg()["folder"]):
